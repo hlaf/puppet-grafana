@@ -59,6 +59,9 @@ class Puppet::Provider::Grafana < Puppet::Provider
     when 'PUT'
       request = Net::HTTP::Put.new(uri.request_uri)
       request.body = data.to_json
+    when 'PATCH'
+      request = Net::HTTP::Patch.new(uri.request_uri)
+      request.body = data.to_json
     when 'GET'
       request = Net::HTTP::Get.new(uri.request_uri)
     when 'DELETE'
