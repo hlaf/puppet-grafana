@@ -1,3 +1,9 @@
+# The provider specs use rspec-mocks (allow/double); puppetlabs_spec_helper
+# would otherwise default to mocha. Must be set before it is required.
+RSpec.configure do |c|
+  c.mock_with :rspec
+end
+
 require 'puppetlabs_spec_helper/module_spec_helper'
 require 'rspec-puppet-facts'
 include RspecPuppetFacts

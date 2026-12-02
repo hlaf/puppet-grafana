@@ -27,9 +27,13 @@ Puppet::Type.newtype(:grafana_dashboard) do
 
     validate do |value|
       begin
-        JSON.parse(value)
+        parsed = JSON.parse(value)
       rescue JSON::ParserError
         raise ArgumentError, 'Invalid JSON string for content'
+      end
+      uid = parsed.is_a?(Hash) ? parsed['uid'] : nil
+      unless uid.nil? || uid.to_s =~ %r{\A[A-Za-z0-9_-]{1,40}\z}
+        raise ArgumentError, format('Invalid dashboard uid %s (1-40 characters of A-Z, a-z, 0-9, - and _)', uid.inspect)
       end
     end
 
@@ -37,12 +41,34 @@ Puppet::Type.newtype(:grafana_dashboard) do
       JSON.parse(value)
     end
 
+    # The server adds id and version on every save and the provider forces the
+    # title to the resource title, so those are not differences. When the
+    # desired content carries no uid, the server-assigned one is ignored too.
+    def normalize(dashboard)
+      normalized = dashboard.reject { |k, _| k == 'id' || k == 'version' }
+      normalized['title'] = resource[:title]
+      desired = should
+      normalized.delete('uid') unless desired.is_a?(Hash) && desired.key?('uid')
+      normalized
+    end
+
+    def insync?(is)
+      return false unless is.is_a?(Hash) && should.is_a?(Hash)
+      normalize(is) == normalize(should)
+    end
+
+    def summarize(value)
+      return value.inspect unless value.is_a?(Hash)
+      panels = value['panels'].is_a?(Array) ? value['panels'].length : 0
+      format('{uid=%s, version=%s, %d panels}', value['uid'].inspect, value['version'].inspect, panels)
+    end
+
+    def is_to_s(value) # rubocop:disable Style/PredicateName
+      summarize(value)
+    end
+
     def should_to_s(value)
-      if value.length > 12
-        "#{value.to_s.slice(0, 12)}..."
-      else
-        value
-      end
+      summarize(value)
     end
   end
 
