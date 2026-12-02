@@ -342,6 +342,33 @@ grafana_dashboard { 'example_dashboard':
 `grafana_user` and `grafana_password` are optional, and required when
 authentication is enabled in Grafana.
 
+##### `grafana_alert_rule`
+
+Manages a Grafana-managed alert rule through the alerting provisioning API
+(Grafana 9 and later):
+
+```puppet
+grafana_alert_rule { 'Slow pipeline':
+  grafana_url      => 'http://localhost:3000',
+  grafana_user     => 'admin',
+  grafana_password => '5ecretPassw0rd',
+  content          => template('path/to/rule.json'),
+}
+```
+
+`content` is the rule as the provisioning API reads and writes it, and must
+carry `uid`, `folderUID`, `ruleGroup`, `condition` and `data`. The rule is found
+by its uid, so an existing rule (one made in the UI, for example) is updated in
+place. The title is always the resource title.
+
+The provider compares content without what Grafana adds or fills in on save,
+and compares durations by length, since Grafana respells them (`7d` comes back
+as `1w`). Before saving it checks that the folder and every datasource the rule
+queries exist: Grafana accepts a rule in a missing folder, which then disappears
+from the UI. The folder and the rule group are not created by this type. A rule
+saved this way is marked as provisioned, and the Grafana UI no longer allows
+editing it.
+
 ##### `grafana_datasource`
 
 In order to use the datasource resource, add the following to your manifest:
